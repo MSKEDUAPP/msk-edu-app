@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { subjectById, type SubjectId } from "@/content/curriculum"
+import { interestById, subjectById, type SubjectId } from "@/content/curriculum"
+import { getFact } from "@/content/facts"
 import { syncOfflineQuiz } from "@/lib/actions"
 import {
   dropResult,
@@ -120,8 +121,16 @@ export function OfflinePlayer({ childId }: { childId: string }) {
   return (
     <section className="space-y-4">
       <p className="text-sm font-semibold text-[#5C6578]">
+        <Link href={`/play/${childId}`} className="mr-3">
+          Home
+        </Link>
         Saved {theme.label} · {index + 1} of {quiz.questions.length}
       </p>
+      {question.interest && (
+        <span className="inline-flex rounded-full bg-[#EAF0FF] px-3 py-1 text-sm font-semibold text-[#2747B5]">
+          {interestById(question.interest).emoji} {interestById(question.interest).label} fact
+        </span>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="text-2xl leading-snug">{question.prompt}</h1>
         <SpeakButton text={question.prompt} />
@@ -146,6 +155,12 @@ export function OfflinePlayer({ childId }: { childId: string }) {
           <p className="font-heading text-2xl">{revealed.correct ? "Yes!" : "Not quite"}</p>
           {!revealed.correct && <p className="font-semibold">Answer: {revealed.answer}</p>}
           <p className="leading-7">{revealed.explanation}</p>
+          {question.factId && getFact(question.factId) && (
+            <p className="rounded-2xl bg-white/80 p-3 text-sm leading-6 text-[#3E4654]">
+              <span className="font-semibold">Real fact · {getFact(question.factId)?.asOf}.</span>{" "}
+              {getFact(question.factId)?.source}
+            </p>
+          )}
         </div>
       )}
       <Button

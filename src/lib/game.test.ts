@@ -27,10 +27,33 @@ describe("hints", () => {
   it("keeps the first hint free of the answer text", () => {
     const question = QUESTIONS.find((item) => item.id === "space-spelling")!
     const hint = coachHint(
-      { subject: question.subject, answer: question.answer, explanation: question.explanation },
+      {
+        subject: question.subject,
+        topicId: question.topicId,
+        prompt: question.prompt,
+        answer: question.answer,
+        explanation: question.explanation,
+      },
       1,
     )
     assert.equal(hint.toLowerCase().includes(question.answer.toLowerCase()), false)
+  })
+
+  it("coaches a shape question without turning it into a sum", () => {
+    const question = QUESTIONS.find((item) => item.id === "m-right-angle")!
+    const hint = coachHint(
+      {
+        subject: question.subject,
+        topicId: question.topicId,
+        prompt: question.prompt,
+        answer: question.answer,
+        explanation: question.explanation,
+      },
+      1,
+    )
+    assert.equal(hint.toLowerCase().includes("90"), false)
+    assert.equal(hint.toLowerCase().includes("add"), false)
+    assert.match(hint.toLowerCase(), /corner|sides/)
   })
 })
 

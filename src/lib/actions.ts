@@ -500,6 +500,7 @@ export async function askHint(quizId: string, questionId: string, step: 1 | 2) {
   return coachHintWithModel({
     yearLevel: child.yearLevel,
     subject: question.subject,
+    topicId: question.topicId,
     prompt: question.prompt,
     choices: question.choices,
     answer: question.answer,

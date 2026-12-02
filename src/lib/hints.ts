@@ -10,18 +10,54 @@ const STEP_ONE: Record<SubjectId, string> = {
     "Ask what kind of idea this is: a living thing, a material, Earth and space, or a push and a pull. Cross out the choice that cannot be true.",
 }
 
+const TOPIC_HINTS: Record<string, string> = {
+  shapes:
+    "Look at the shape. Count the sides or corners, or picture a square corner. This one is not a sum.",
+  measurement: "Picture the two things. Which is longer, taller, or heavier? You are comparing, not adding a long list.",
+  number: "Look at the numbers. Which is bigger, or which number comes next when you count?",
+  operations: "Find the numbers. Decide if you should add them together or take one away.",
+  multiply: "Think in groups. How many groups, and how many in each group?",
+  fractions: "Picture one whole split into equal parts. How many parts does the question use?",
+  patterns: "Say the pattern out loud. What repeats, or what is added each time?",
+  stats: "Count what the question already tells you. You may need to add the groups, or think about an equal chance.",
+  reading: "Read the short passage again. The answer is in one of the sentences.",
+  spelling: "Say the word slowly and listen to each sound. Then match those sounds to the letters.",
+  grammar: "Check the start and the end. Does it need a capital letter or a full stop?",
+  living: "Ask if it grows, eats, or breathes. Living things do. Toys, rocks, and balls do not.",
+  materials: "Ask what it is made of, and if it is a solid, a liquid, or a gas.",
+  earth: "Think about day and night, weather, or the sky. What is the question asking about the world?",
+  physical: "Look for a push, a pull, a sound, or light. Name the force or the sense.",
+}
+
 export function coachHint(
-  question: { subject: SubjectId; answer: string; explanation: string },
+  question: {
+    subject: SubjectId
+    answer: string
+    explanation: string
+    topicId?: string
+    prompt?: string
+  },
   step: 1 | 2,
 ) {
-  if (step === 1) return STEP_ONE[question.subject]
+  if (step === 1) return firstHint(question)
   const hidden = question.explanation.split(question.answer).join("the matching choice")
   return `Here is one way through it. ${hidden} You still tap the choice yourself.`
+}
+
+function firstHint(question: { subject: SubjectId; topicId?: string; prompt?: string }) {
+  const prompt = (question.prompt ?? "").toLowerCase()
+  if (prompt.includes("angle") || prompt.includes("corner") || prompt.includes("sides")) {
+    return TOPIC_HINTS.shapes
+  }
+  if (prompt.includes("rhyme")) return "Say the word, then say each choice. Pick the one that ends with the same sound."
+  if (question.topicId && TOPIC_HINTS[question.topicId]) return TOPIC_HINTS[question.topicId]
+  return STEP_ONE[question.subject]
 }
 
 export async function coachHintWithModel(input: {
   yearLevel: number
   subject: SubjectId
+  topicId?: string
   prompt: string
   choices: string[]
   answer: string
