@@ -70,6 +70,45 @@ describe("question bank", () => {
     }
   })
 
+  it("gives Foundation, Year 1, and Year 2 a deep early bank", () => {
+    for (const year of [0, 1, 2]) {
+      for (const subject of SUBJECTS) {
+        const inYear = QUESTIONS.filter(
+          (question) =>
+            question.subject === subject.id &&
+            question.yearMin <= year &&
+            question.yearMax >= year,
+        )
+        const core = inYear.filter((question) => question.interests.length === 0)
+        assert.ok(core.length >= 12, `${subject.id} year ${year} core ${core.length}`)
+        for (const interest of INTERESTS) {
+          const themed = inYear.filter((question) => question.interests.includes(interest.id))
+          assert.ok(
+            themed.length >= 4,
+            `${interest.id} ${subject.id} year ${year} has ${themed.length}`,
+          )
+        }
+      }
+      const history: string[][] = []
+      for (let round = 0; round < 3; round += 1) {
+        const quiz = buildQuiz({
+          subject: "maths",
+          topicId: "mix",
+          year,
+          interests: ["soccer"],
+          count: 6,
+          avoidIds: history.flat(),
+          rng: rng(20 + year * 10 + round),
+        })
+        assert.equal(quiz.length, 6)
+        assert.ok(quiz.every((question) => question.yearMin <= 2))
+        history.push(quiz.map((question) => question.id))
+      }
+      const used = new Set(history.flat())
+      assert.ok(used.size >= 16, `year ${year} repeated too soon: ${used.size}`)
+    }
+  })
+
   it("still builds a quiz with no interests selected", () => {
     const quiz = buildQuiz({
       subject: "maths",

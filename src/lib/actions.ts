@@ -14,8 +14,11 @@ import { getFact } from "@/content/facts"
 import { checkSecret, clearSession, hashSecret, requireChild, requireParent, startSession } from "@/lib/auth"
 import { nextStreak, sydneyDate } from "@/lib/dates"
 import { prisma } from "@/lib/db"
+import { DAILY_BONUS } from "@/lib/game"
+import { coachHintWithModel } from "@/lib/hints"
 import { generateFreshQuestions } from "@/lib/llm"
 import { buildQuiz, quizLength } from "@/lib/quiz/build"
+import { ensureTallies, materializeQuestion } from "@/lib/tallies"
 import {
   toPublic,
   type StoredAnswer,
@@ -106,8 +109,39 @@ export async function loginDemo() {
               avatar: "owl",
               interests: JSON.stringify(["cricket", "afl", "swimming", "animals"]),
             },
+            {
+              name: "Pip",
+              yearLevel: 0,
+              avatar: "koala",
+              interests: JSON.stringify(["animals", "dinosaurs", "music"]),
+            },
+            {
+              name: "Leo",
+              yearLevel: 1,
+              avatar: "penguin",
+              interests: JSON.stringify(["soccer", "space", "swimming"]),
+            },
           ],
         },
+      },
+    })
+  }
+  const starters = [
+    { name: "Pip", yearLevel: 0, avatar: "koala", interests: ["animals", "dinosaurs", "music"] },
+    { name: "Leo", yearLevel: 1, avatar: "penguin", interests: ["soccer", "space", "swimming"] },
+  ]
+  for (const starter of starters) {
+    const existingChild = await prisma.child.findFirst({
+      where: { parentId: parent.id, name: starter.name },
+    })
+    if (existingChild) continue
+    await prisma.child.create({
+      data: {
+        parentId: parent.id,
+        name: starter.name,
+        yearLevel: starter.yearLevel,
+        avatar: starter.avatar,
+        interests: JSON.stringify(starter.interests),
       },
     })
   }
@@ -202,6 +236,7 @@ export async function startQuiz(formData: FormData) {
     const stored = JSON.parse(quiz.questions) as StoredQuestion[]
     return stored.map((question) => question.bankId)
   })
+  const tallies = await ensureTallies()
   const drafted = buildQuiz({
     subject,
     topicId,
@@ -209,7 +244,7 @@ export async function startQuiz(formData: FormData) {
     interests: child.interests,
     count: quizLength(child.yearLevel),
     avoidIds,
-  })
+  }).map((question) => materializeQuestion(question, tallies))
   if (drafted.length < 3) redirect(`/play/${child.id}/${subject}?error=thin`)
 
   const stored: StoredQuestion[] = drafted.map((question) => ({
@@ -272,6 +307,7 @@ export type QuizSummary = {
   score: number
   total: number
   pointsEarned: number
+  dailyBonus: number
   points: number
   streak: number
   newBadges: { id: string; name: string; emoji: string }[]
@@ -321,12 +357,19 @@ export async function submitAnswer(
     })
   }
   const fact = getFact(question.factId)
+  const tallies = await ensureTallies()
+  const live = tallies.find((tally) => tally.factId === question.factId)
   const result: AnswerResult = {
     correct: existing ? existing.correct : choice === question.answer,
     answer: question.answer,
     explanation: question.explanation,
     fact: fact
-      ? { title: fact.title, source: fact.source, asOf: fact.asOf, summary: fact.summary }
+      ? {
+          title: fact.title,
+          source: live?.source ?? fact.source,
+          asOf: live?.labelDate ?? fact.asOf,
+          summary: fact.summary,
+        }
       : null,
   }
   if (answers.length === questions.length) {
@@ -348,6 +391,7 @@ async function finishQuiz(quizId: string): Promise<QuizSummary> {
       score: quiz.score,
       total: quiz.total,
       pointsEarned: quiz.pointsEarned,
+      dailyBonus: 0,
       points: child.points,
       streak: child.streak,
       newBadges: [],
@@ -355,17 +399,19 @@ async function finishQuiz(quizId: string): Promise<QuizSummary> {
   }
   const today = sydneyDate()
   const streak = nextStreak(child, today)
-  const points = child.points + pointsEarned
+  const dailyBonus = child.lastPracticeDate === today ? 0 : DAILY_BONUS
+  const points = child.points + pointsEarned + dailyBonus
   const locked = await prisma.quiz.updateMany({
     where: { id: quiz.id, status: "active" },
-    data: { status: "finished", score, pointsEarned, finishedAt: new Date() },
+    data: { status: "finished", score, pointsEarned: pointsEarned + dailyBonus, finishedAt: new Date() },
   })
   if (locked.count === 0) {
     const latest = await prisma.child.findUniqueOrThrow({ where: { id: child.id } })
     return {
       score,
       total: questions.length,
-      pointsEarned,
+      pointsEarned: pointsEarned + dailyBonus,
+      dailyBonus,
       points: latest.points,
       streak: latest.streak,
       newBadges: [],
@@ -394,6 +440,8 @@ async function finishQuiz(quizId: string): Promise<QuizSummary> {
   const unlocked = new Set<string>()
   if (finished.length >= 1) unlocked.add("first-quiz")
   if (finished.length >= 3) unlocked.add("triple")
+  if (finished.length >= 10) unlocked.add("marathon")
+  if (streak >= 2) unlocked.add("returner")
   if (streak >= 3) unlocked.add("streak-3")
   if (streak >= 7) unlocked.add("streak-7")
   if (subjects.size >= 3) unlocked.add("all-subjects")
@@ -416,7 +464,8 @@ async function finishQuiz(quizId: string): Promise<QuizSummary> {
   return {
     score,
     total: questions.length,
-    pointsEarned,
+    pointsEarned: pointsEarned + dailyBonus,
+    dailyBonus,
     points,
     streak,
     newBadges: freshIds.map((id) => {
@@ -439,4 +488,125 @@ export async function loadQuiz(childId: string, quizId: string) {
     answers,
     subject: quiz.subject as SubjectId,
   }
+}
+
+export async function askHint(quizId: string, questionId: string, step: 1 | 2) {
+  const quiz = await prisma.quiz.findUnique({ where: { id: quizId } })
+  if (!quiz || quiz.status !== "active") throw new Error("That quiz is already finished.")
+  const { child } = await requireChild(quiz.childId)
+  const questions = JSON.parse(quiz.questions) as StoredQuestion[]
+  const question = questions.find((item) => item.id === questionId)
+  if (!question || !isSubjectId(question.subject)) throw new Error("Question not found.")
+  return coachHintWithModel({
+    yearLevel: child.yearLevel,
+    subject: question.subject,
+    prompt: question.prompt,
+    choices: question.choices,
+    answer: question.answer,
+    explanation: question.explanation,
+    step,
+  })
+}
+
+export async function createOfflinePack(childId: string) {
+  const { child } = await requireChild(childId)
+  const tallies = await ensureTallies()
+  const subjects = ["maths", "english", "science"] as const
+  const quizzes = subjects.map((subject) => {
+    const drafted = buildQuiz({
+      subject,
+      topicId: "mix",
+      year: child.yearLevel,
+      interests: child.interests,
+      count: quizLength(child.yearLevel),
+    }).map((question) => materializeQuestion(question, tallies))
+    return {
+      subject,
+      topicId: "mix",
+      questions: drafted.map((question) => ({
+        id: question.id,
+        bankId: question.id,
+        subject: question.subject,
+        topicId: question.topicId,
+        prompt: question.prompt,
+        choices: question.choices,
+        answer: question.answer,
+        explanation: question.explanation,
+        interest: question.interests[0] ?? null,
+        factId: question.factId ?? null,
+        origin: "bank" as const,
+      })),
+    }
+  })
+  await prisma.earnedBadge.upsert({
+    where: { childId_badgeId: { childId: child.id, badgeId: "ready-pack" } },
+    create: { childId: child.id, badgeId: "ready-pack" },
+    update: {},
+  })
+  revalidatePath(`/play/${child.id}/badges`)
+  return { id: crypto.randomUUID(), childId: child.id, savedAt: new Date().toISOString(), quizzes }
+}
+
+export async function syncOfflineQuiz(payload: {
+  clientToken: string
+  childId: string
+  subject: SubjectId
+  topicId: string
+  questions: StoredQuestion[]
+  responses: { questionId: string; choice: string }[]
+}) {
+  await requireChild(payload.childId)
+  const existing = await prisma.quiz.findUnique({ where: { clientToken: payload.clientToken } })
+  if (existing) return { already: true }
+  const answers = payload.responses.map((response) => {
+    const question = payload.questions.find((item) => item.id === response.questionId)
+    return {
+      questionId: response.questionId,
+      choice: response.choice,
+      correct: question?.answer === response.choice,
+    }
+  })
+  const score = answers.filter((item) => item.correct).length
+  await prisma.quiz.create({
+    data: {
+      childId: payload.childId,
+      subject: payload.subject,
+      topicId: payload.topicId,
+      questions: JSON.stringify(payload.questions),
+      answers: JSON.stringify(answers),
+      score,
+      total: payload.questions.length,
+      pointsEarned: 0,
+      status: "finished",
+      clientToken: payload.clientToken,
+      finishedAt: new Date(),
+    },
+  })
+  for (const answer of answers) {
+    const question = payload.questions.find((item) => item.id === answer.questionId)
+    if (!question) continue
+    await prisma.topicProgress.upsert({
+      where: {
+        childId_subject_topicId: {
+          childId: payload.childId,
+          subject: question.subject,
+          topicId: question.topicId,
+        },
+      },
+      create: {
+        childId: payload.childId,
+        subject: question.subject,
+        topicId: question.topicId,
+        attempted: 1,
+        correct: answer.correct ? 1 : 0,
+      },
+      update: {
+        attempted: { increment: 1 },
+        correct: { increment: answer.correct ? 1 : 0 },
+      },
+    })
+  }
+  revalidatePath("/parent")
+  revalidatePath(`/play/${payload.childId}`)
+  return { already: false, score, total: payload.questions.length }
 }

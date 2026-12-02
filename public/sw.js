@@ -1,4 +1,4 @@
-const CACHE = "wonderquest-v1"
+const CACHE = "wonderquest-v2"
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -16,17 +16,36 @@ self.addEventListener("activate", (event) => {
   )
 })
 
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "cache-pack-page" && typeof event.data.url === "string") {
+    event.waitUntil(caches.open(CACHE).then((cache) => cache.add(event.data.url)))
+  }
+})
+
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url)
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return
+  if (url.pathname.includes("hmr") || url.pathname.includes("hot-update")) return
+  const packRelated =
+    url.pathname.startsWith("/saved") ||
+    url.pathname.startsWith("/icons") ||
+    url.pathname.startsWith("/_next/static")
   event.respondWith(
-    fetch(event.request).catch(async () => {
-      const cached = await caches.match(event.request)
-      if (cached) return cached
-      return new Response(
-        "WonderQuest needs a connection to load practice. Open the app again when you are online.",
-        { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } },
-      )
-    }),
+    fetch(event.request)
+      .then((response) => {
+        if (packRelated && response.ok) {
+          const copy = response.clone()
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy))
+        }
+        return response
+      })
+      .catch(async () => {
+        const cached = await caches.match(event.request)
+        if (cached) return cached
+        return new Response(
+          "You are offline. Open a saved pack from this device, or reconnect and try again.",
+          { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } },
+        )
+      }),
   )
 })

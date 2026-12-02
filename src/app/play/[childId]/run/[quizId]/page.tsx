@@ -40,6 +40,7 @@ export default async function RunQuizPage({
       subject={data.subject}
       questions={data.questions}
       answered={data.answers.length}
+      yearLevel={data.child.yearLevel}
     />
   )
 }

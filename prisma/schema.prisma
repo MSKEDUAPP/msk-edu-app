@@ -57,8 +57,18 @@ model Quiz {
   pointsEarned Int       @default(0)
   status       String    @default("active")
   usedLlm      Boolean   @default(false)
+  clientToken  String?   @unique
   createdAt    DateTime  @default(now())
   finishedAt   DateTime?
+}
+
+model Tally {
+  factId    String   @id
+  figures   String
+  asOf      String
+  labelDate String
+  source    String
+  checkedAt DateTime
 }
 
 model TopicProgress {

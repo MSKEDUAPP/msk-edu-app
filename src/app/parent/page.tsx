@@ -4,6 +4,7 @@ import { requireParent } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { ago } from "@/lib/dates"
 import { llmStatus } from "@/lib/llm"
+import { ensureTallies, tallyStatus } from "@/lib/tallies"
 import { subjectStats } from "@/lib/stats"
 import { toChildView } from "@/lib/auth"
 import { InstallHint } from "@/components/pwa"
@@ -22,6 +23,7 @@ export default async function ParentPage() {
     orderBy: { createdAt: "asc" },
   })
   const llm = llmStatus()
+  const tallies = tallyStatus(await ensureTallies())
 
   return (
     <div className="space-y-6">
@@ -29,9 +31,15 @@ export default async function ParentPage() {
         <div>
           <h1 className="text-4xl">Your learners</h1>
           <p className="mt-1 text-[#5C6578]">
+            One account holds every child. Each child keeps a separate year, interests, streak, and points.
+            {" "}
             {llm.enabled
-              ? `Fresh questions are on, using ${llm.model}. Seeded facts still set the numbers.`
-              : "Fresh questions are off until you add an LLM API key. The built-in fact bank is ready."}
+              ? `Fresh questions and the guide can use ${llm.model}. Seeded facts still set the numbers.`
+              : "Fresh questions and the guide use the built-in coach until you add an LLM API key."}
+            {" "}
+            Live player tallies are checked weekly
+            {tallies.nextCheck ? ` (next check ${tallies.nextCheck})` : ""}. Weekly is enough: the numbers
+            move, but a child should meet the same fact all week.
           </p>
         </div>
       </div>

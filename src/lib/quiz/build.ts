@@ -68,10 +68,12 @@ export function buildQuiz(input: BuildQuizInput) {
       question.interests.length === 0 ||
       question.interests.some((interest) => input.interests.includes(interest)),
   )
+  const young = input.year <= 2
   const inRange = (question: Question, slack = 0) =>
     question.subject === input.subject &&
     question.yearMin <= input.year + slack &&
-    question.yearMax >= input.year - slack
+    question.yearMax >= input.year - slack &&
+    (!young || question.yearMin <= 2)
   const onTopic = (question: Question) =>
     input.topicId === "mix" || question.topicId === input.topicId
 
@@ -89,7 +91,11 @@ export function buildQuiz(input: BuildQuizInput) {
     question.interests.some((interest) => input.interests.includes(interest)),
   )
   const corePool = pool.filter((question) => question.interests.length === 0)
-  const interestTarget = input.interests.length ? Math.ceil(input.count / 2) : 0
+  const interestTarget = input.interests.length
+    ? input.year <= 2
+      ? Math.min(2, input.count)
+      : Math.ceil(input.count / 2)
+    : 0
   const used = new Set<string>()
   const themed = draw(interestPool, interestTarget, used, avoid, rng)
   const core = draw(corePool, input.count - themed.length, used, avoid, rng)

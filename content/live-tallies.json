@@ -1,0 +1,14 @@
+{
+  "ronaldo-messi": {
+    "asOf": "2026-11-24",
+    "labelDate": "November 2026",
+    "source": "ESPN Ronaldo goal tracker (24 November 2026); Messi career records reported as 937 official goals in November 2026",
+    "figures": { "ronaldo": 987, "messi": 937 }
+  },
+  "kerr-goals": {
+    "asOf": "2026-06-09",
+    "labelDate": "9 June 2026",
+    "source": "Australia women's national team player records, caps and goals as of 9 June 2026",
+    "figures": { "kerr": 75, "devanna": 47 }
+  }
+}

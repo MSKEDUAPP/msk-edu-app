@@ -3,8 +3,9 @@
 import { useState } from "react"
 import Link from "next/link"
 import { interestById, subjectById, type SubjectId } from "@/content/curriculum"
-import { submitAnswer, type AnswerResult, type QuizSummary } from "@/lib/actions"
+import { askHint, submitAnswer, type AnswerResult, type QuizSummary } from "@/lib/actions"
 import type { PublicQuestion } from "@/lib/quiz/types"
+import { SpeakButton } from "@/components/speak-button"
 import { Button } from "@/components/ui/button"
 
 export function QuizRunner({
@@ -13,14 +14,17 @@ export function QuizRunner({
   subject,
   questions,
   answered,
+  yearLevel = 3,
 }: {
   quizId: string
   childId: string
   subject: SubjectId
   questions: PublicQuestion[]
   answered: number
+  yearLevel?: number
 }) {
   const theme = subjectById(subject)
+  const young = yearLevel <= 2
   const [index, setIndex] = useState(Math.min(answered, questions.length - 1))
   const [picked, setPicked] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<AnswerResult | null>(null)
@@ -28,6 +32,9 @@ export function QuizRunner({
   const [showSummary, setShowSummary] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const [hint, setHint] = useState<string | null>(null)
+  const [hintStep, setHintStep] = useState(0)
+  const [hintPending, setHintPending] = useState(false)
   const question = questions[index]
 
   async function check() {
@@ -54,8 +61,10 @@ export function QuizRunner({
             {summary.score} / {summary.total}
           </h1>
           <p className="mt-2 text-lg">
-            {summary.pointsEarned} points earned. You now have {summary.points} points and a{" "}
-            {summary.streak}-day streak.
+            {summary.pointsEarned} points earned
+            {summary.dailyBonus > 0 ? `, including ${summary.dailyBonus} for today's quest` : ""}. You now
+            have {summary.points} points and a {summary.streak}-day streak. Come back tomorrow to keep it
+            going.
           </p>
         </div>
         {summary.newBadges.length > 0 ? (
@@ -122,7 +131,41 @@ export function QuizRunner({
           </span>
         )}
       </div>
-      <h1 className="whitespace-pre-wrap text-2xl leading-snug sm:text-3xl">{question.prompt}</h1>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h1 className={`whitespace-pre-wrap leading-snug ${young ? "text-3xl" : "text-2xl sm:text-3xl"}`}>
+          {question.prompt}
+        </h1>
+        <SpeakButton text={question.prompt} />
+      </div>
+      {!feedback && (
+        <div className="rounded-3xl bg-white p-4 ring-1 ring-[#F0DCC4]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-semibold">Stuck? Ask the guide.</p>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={hintPending || hintStep >= 2}
+              onClick={async () => {
+                const nextStep = (hintStep === 0 ? 1 : 2) as 1 | 2
+                setHintPending(true)
+                try {
+                  const help = await askHint(quizId, question.id, nextStep)
+                  setHint(help.hint)
+                  setHintStep(nextStep)
+                } catch (caught) {
+                  setError(caught instanceof Error ? caught.message : "The guide is quiet. Try again.")
+                } finally {
+                  setHintPending(false)
+                }
+              }}
+            >
+              {hintPending ? "Thinking…" : hintStep === 0 ? "Help me" : "Explain it"}
+            </Button>
+          </div>
+          {hint && <p className="mt-2 leading-7">{hint}</p>}
+          {hint && <SpeakButton text={hint} label="Read the hint" />}
+        </div>
+      )}
       <div className="grid gap-2" role="listbox" aria-label="Answers">
         {question.choices.map((choice) => {
           const selected = picked === choice
@@ -146,7 +189,7 @@ export function QuizRunner({
               type="button"
               disabled={revealed || pending}
               onClick={() => setPicked(choice)}
-              className={`min-h-14 rounded-2xl border px-4 py-3 text-left text-base font-semibold ${tone}`}
+              className={`rounded-2xl border px-4 py-3 text-left font-semibold ${young ? "min-h-20 text-xl" : "min-h-14 text-base"} ${tone}`}
             >
               {label && <span className="mb-1 block text-xs tracking-wide uppercase">{label}</span>}
               {choice}
@@ -189,12 +232,14 @@ export function QuizRunner({
               setIndex((value) => value + 1)
               setPicked(null)
               setFeedback(null)
+              setHint(null)
+              setHintStep(0)
             }}
           >
             {summary ? "See my score" : "Next question"}
           </Button>
         ) : (
-          <Button type="button" size="lg" className="w-full" disabled={!picked || pending} onClick={check}>
+          <Button type="button" size="lg" className={`w-full ${young ? "h-20 text-xl" : ""}`} disabled={!picked || pending} onClick={check}>
             {pending ? "Checking…" : "Check answer"}
           </Button>
         )}

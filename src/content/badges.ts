@@ -6,6 +6,12 @@ export const BADGES = [
     hint: "Finish your first quiz",
   },
   {
+    id: "returner",
+    name: "Came back",
+    emoji: "👋",
+    hint: "Practise two days in a row",
+  },
+  {
     id: "triple",
     name: "Triple play",
     emoji: "🎯",
@@ -58,6 +64,18 @@ export const BADGES = [
     name: "Topic explorer",
     emoji: "🗺️",
     hint: "Practise 5 different topics",
+  },
+  {
+    id: "marathon",
+    name: "Marathon",
+    emoji: "🏃",
+    hint: "Finish 10 quizzes",
+  },
+  {
+    id: "ready-pack",
+    name: "Packed and ready",
+    emoji: "🎒",
+    hint: "Save a quiz pack for offline",
   },
 ] as const
 
