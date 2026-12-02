@@ -137,36 +137,7 @@ export function QuizRunner({
         </h1>
         <SpeakButton text={question.prompt} />
       </div>
-      {!feedback && (
-        <div className="rounded-3xl bg-white p-4 ring-1 ring-[#F0DCC4]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-semibold">Stuck? Ask the guide.</p>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={hintPending || hintStep >= 2}
-              onClick={async () => {
-                const nextStep = (hintStep === 0 ? 1 : 2) as 1 | 2
-                setHintPending(true)
-                try {
-                  const help = await askHint(quizId, question.id, nextStep)
-                  setHint(help.hint)
-                  setHintStep(nextStep)
-                } catch (caught) {
-                  setError(caught instanceof Error ? caught.message : "The guide is quiet. Try again.")
-                } finally {
-                  setHintPending(false)
-                }
-              }}
-            >
-              {hintPending ? "Thinking…" : hintStep === 0 ? "Help me" : "Explain it"}
-            </Button>
-          </div>
-          {hint && <p className="mt-2 leading-7">{hint}</p>}
-          {hint && <SpeakButton text={hint} label="Read the hint" />}
-        </div>
-      )}
-      <div className="grid gap-2" role="listbox" aria-label="Answers">
+      <div className="grid gap-3" role="listbox" aria-label="Answers">
         {question.choices.map((choice) => {
           const selected = picked === choice
           const revealed = Boolean(feedback)
@@ -197,6 +168,35 @@ export function QuizRunner({
           )
         })}
       </div>
+      {!feedback && (
+        <div className="space-y-2 px-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold text-[#5C6578]">Stuck? Ask the guide.</p>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={hintPending || hintStep >= 2}
+              onClick={async () => {
+                const nextStep = (hintStep === 0 ? 1 : 2) as 1 | 2
+                setHintPending(true)
+                try {
+                  const help = await askHint(quizId, question.id, nextStep)
+                  setHint(help.hint)
+                  setHintStep(nextStep)
+                } catch (caught) {
+                  setError(caught instanceof Error ? caught.message : "The guide is quiet. Try again.")
+                } finally {
+                  setHintPending(false)
+                }
+              }}
+            >
+              {hintPending ? "Thinking…" : hintStep === 0 ? "Help me" : "Explain it"}
+            </Button>
+          </div>
+          {hint && <p className="leading-7">{hint}</p>}
+          {hint && <SpeakButton text={hint} label="Read the hint" />}
+        </div>
+      )}
       {error && (
         <p className="text-sm font-semibold text-[#9A3412]" role="alert">
           {error}
