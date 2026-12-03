@@ -4,13 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 4321",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && prisma migrate deploy && next build",
     "start": "next start -H 0.0.0.0 -p 4321",
     "lint": "eslint",
     "test": "node --import tsx --test src/lib/quiz/build.test.ts src/lib/game.test.ts",
     "facts:refresh": "tsx scripts/refresh-tallies.ts",
-    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "prisma db seed",
     "postinstall": "prisma generate"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

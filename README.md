@@ -6,11 +6,22 @@ This is an independent project. It is not affiliated with any other learning sit
 
 ## Run it locally
 
+Question text lives in the app, not in the database. Accounts, quizzes, and progress need Postgres.
+
+With Docker:
+
 ```bash
 npm install
-npx prisma db push
+docker compose up -d
+cp .env.example .env
+npm run db:migrate
+SEED_DEMO=true npm run db:seed
 npm run dev
 ```
+
+Open [http://127.0.0.1:4321](http://127.0.0.1:4321).
+
+Hosting on Vercel and Neon is written out in [DEPLOY.md](DEPLOY.md).
 
 Open [http://127.0.0.1:4321](http://127.0.0.1:4321).
 
@@ -93,7 +104,7 @@ Sports totals for players who are still competing change. Those questions say "a
 
 ## Stack
 
-Next.js, TypeScript, Tailwind CSS, shadcn/ui, Prisma, and SQLite. Accounts and progress live in `prisma/dev.db` on this machine.
+Next.js, TypeScript, Tailwind CSS, shadcn/ui, Prisma, and Postgres. Questions are bundled with the app. Accounts and progress live in Postgres (Docker locally, Neon when hosted). Nothing is written to the server disk at runtime.
 
 ## What's next
 

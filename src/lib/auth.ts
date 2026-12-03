@@ -98,6 +98,7 @@ export async function startSession(parentId: string) {
   jar.set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
+    // Production on Vercel is HTTPS. A Secure cookie is sent on that site and is not sent over plain HTTP.
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: THIRTY_DAYS,

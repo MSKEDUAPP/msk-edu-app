@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: wonderquest
+      POSTGRES_PASSWORD: wonderquest
+      POSTGRES_DB: wonderquest
+    ports:
+      - "54329:5432"
+    volumes:
+      - wonderquest-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wonderquest -d wonderquest"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  wonderquest-pg:

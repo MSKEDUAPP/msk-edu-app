@@ -9,8 +9,10 @@ try {
     if (!process.env[key]) process.env[key] = match[2].trim().replace(/^"|"$/g, "")
   }
 } catch {
-  process.env.DATABASE_URL ??= "file:./dev.db"
+  process.env.DATABASE_URL ??=
+    "postgresql://wonderquest:wonderquest@localhost:54329/wonderquest?schema=public"
 }
+process.env.DIRECT_URL ??= process.env.DATABASE_URL
 
 async function main() {
   const { ensureTallies } = await import("../src/lib/tallies")
