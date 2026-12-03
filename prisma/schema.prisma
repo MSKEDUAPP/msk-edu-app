@@ -1,0 +1,97 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Parent {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  pinHash      String
+  createdAt    DateTime  @default(now())
+  children     Child[]
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  parentId  String
+  parent    Parent   @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Child {
+  id               String          @id @default(cuid())
+  parentId         String
+  parent           Parent          @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  name             String
+  yearLevel        Int
+  avatar           String
+  interests        String
+  points           Int             @default(0)
+  streak           Int             @default(0)
+  lastPracticeDate String?
+  createdAt        DateTime        @default(now())
+  quizzes          Quiz[]
+  progress         TopicProgress[]
+  badges           EarnedBadge[]
+}
+
+model Quiz {
+  id           String    @id @default(cuid())
+  childId      String
+  child        Child     @relation(fields: [childId], references: [id], onDelete: Cascade)
+  subject      String
+  topicId      String
+  questions    String
+  answers      String    @default("[]")
+  score        Int       @default(0)
+  total        Int
+  pointsEarned Int       @default(0)
+  status       String    @default("active")
+  usedLlm      Boolean   @default(false)
+  clientToken  String?   @unique
+  createdAt    DateTime  @default(now())
+  finishedAt   DateTime?
+}
+
+model Tally {
+  factId    String   @id
+  figures   String
+  asOf      String
+  labelDate String
+  source    String
+  checkedAt DateTime
+}
+
+model TopicProgress {
+  id        String   @id @default(cuid())
+  childId   String
+  child     Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  subject   String
+  topicId   String
+  attempted Int      @default(0)
+  correct   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([childId, subject, topicId])
+}
+
+model EarnedBadge {
+  id        String   @id @default(cuid())
+  childId   String
+  child     Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  badgeId   String
+  earnedAt  DateTime @default(now())
+
+  @@unique([childId, badgeId])
+}
