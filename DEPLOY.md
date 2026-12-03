@@ -6,7 +6,11 @@ You do this once, in order. Each step says what to click and what to copy.
 
 ## Before you start
 
-GitHub is the source of truth for this project. The repository name is `msk-edu-app`. Origin only mirrors it. In Vercel, import the **GitHub** repository, not the Origin address (`origin.cursor.com` or `cursor.com/codebase`).
+GitHub is the source of truth. Import this repository:
+
+[https://github.com/MSKEDUAPP/msk-edu-app](https://github.com/MSKEDUAPP/msk-edu-app)
+
+Origin only mirrors that GitHub repository. In Vercel, import the GitHub repository, not an Origin address (`origin.cursor.com` or `cursor.com/codebase`).
 
 Vercel Hobby connects to GitHub, GitLab, or Bitbucket. After you sign in to Vercel with GitHub, `msk-edu-app` should appear in the import list if your GitHub account can see it.
 
@@ -54,7 +58,7 @@ There is **no session secret to generate**. Each login creates a random token an
 
 1. Go to [https://vercel.com](https://vercel.com) and create a Hobby account.
 2. Click **Add New…** then **Project**.
-3. Import the GitHub repository **msk-edu-app**. If it is not in the list, confirm you are signed into the GitHub account that owns it, then reconnect GitHub in Vercel. Do not import an Origin URL.
+3. Import **MSKEDUAPP/msk-edu-app** (`https://github.com/MSKEDUAPP/msk-edu-app`). If it is not in the list, sign into the GitHub account that can see that repository, then reconnect GitHub in Vercel. Do not import an Origin URL.
 4. Framework preset: **Next.js**. Vercel reads `vercel.json`, which builds with:
 
 ```bash

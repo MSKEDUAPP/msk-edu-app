@@ -1,6 +1,6 @@
 # WonderQuest
 
-This repository is `msk-edu-app` on GitHub. The app inside it is WonderQuest.
+This repository is [MSKEDUAPP/msk-edu-app](https://github.com/MSKEDUAPP/msk-edu-app). The app inside it is WonderQuest.
 
 Practice for primary-school Maths, English, and Science. A parent adds a child, chooses a year level from Foundation to Year 6, and picks interests such as soccer, dinosaurs, space, animals, music, block games, cricket, AFL, or swimming. Quizzes mix ordinary topic questions with interest-themed ones. The themed questions use a curated fact bank: real figures, a source, and the date those figures were true.
 
