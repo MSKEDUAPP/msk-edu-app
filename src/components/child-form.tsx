@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { useActionState } from "react"
 import { AVATARS, INTERESTS, YEAR_LEVELS } from "@/content/curriculum"
 import type { ChildView } from "@/lib/auth"
@@ -16,9 +17,24 @@ export function ChildForm({
   child?: ChildView
 }) {
   const [state, formAction] = useActionState(action, {})
+  const [yearLevel, setYearLevel] = useState<number | null>(child?.yearLevel ?? null)
+  const [avatar, setAvatar] = useState(child?.avatar ?? "fox")
+  const [interests, setInterests] = useState<string[]>(child?.interests ?? [])
+
+  function toggleInterest(id: string) {
+    setInterests((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    )
+  }
+
   return (
     <form action={formAction} className="space-y-6">
       {child && <input type="hidden" name="childId" value={child.id} />}
+      {yearLevel !== null && <input type="hidden" name="yearLevel" value={yearLevel} />}
+      <input type="hidden" name="avatar" value={avatar} />
+      {interests.map((id) => (
+        <input key={id} type="hidden" name="interests" value={id} />
+      ))}
       {state.error && (
         <p className="rounded-2xl bg-[#FFE1D6] px-4 py-3 text-sm font-semibold text-[#9A3412]" role="alert">
           {state.error}
@@ -34,41 +50,48 @@ export function ChildForm({
           Foundation is also called Prep, Kindergarten, or Reception, depending on the state.
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {YEAR_LEVELS.map((year) => (
-            <label key={year.id} className="cursor-pointer">
-              <input
-                type="radio"
-                name="yearLevel"
-                value={year.id}
-                defaultChecked={child?.yearLevel === year.id}
-                className="peer sr-only"
-                required
-              />
-              <span className="flex min-h-14 items-center justify-center rounded-2xl border border-[#F0DCC4] bg-white px-2 text-center text-sm font-semibold peer-checked:border-[#FF6A3D] peer-checked:bg-[#FF6A3D] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[#FF6A3D]">
+          {YEAR_LEVELS.map((year) => {
+            const selected = yearLevel === year.id
+            return (
+              <button
+                key={year.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setYearLevel(year.id)}
+                className={`min-h-14 rounded-2xl border px-2 text-center text-sm font-semibold ${
+                  selected
+                    ? "border-[#FF6A3D] bg-[#FF6A3D] text-white"
+                    : "border-[#F0DCC4] bg-white text-[#1E2430]"
+                }`}
+              >
                 {year.label}
-              </span>
-            </label>
-          ))}
+              </button>
+            )
+          })}
         </div>
       </fieldset>
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">Avatar</legend>
         <div className="grid grid-cols-4 gap-2">
-          {AVATARS.map((avatar) => (
-            <label key={avatar.id} className="cursor-pointer">
-              <input
-                type="radio"
-                name="avatar"
-                value={avatar.id}
-                defaultChecked={child ? child.avatar === avatar.id : avatar.id === "fox"}
-                className="peer sr-only"
-              />
-              <span className="flex min-h-16 flex-col items-center justify-center rounded-2xl border border-[#F0DCC4] bg-white text-2xl peer-checked:border-[#0F9B8E] peer-checked:bg-[#E7F7F4] peer-focus-visible:ring-2 peer-focus-visible:ring-[#0F9B8E]">
-                <span aria-hidden="true">{avatar.emoji}</span>
-                <span className="text-xs font-semibold text-[#1E2430]">{avatar.label}</span>
-              </span>
-            </label>
-          ))}
+          {AVATARS.map((item) => {
+            const selected = avatar === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setAvatar(item.id)}
+                className={`flex min-h-16 flex-col items-center justify-center rounded-2xl border text-2xl ${
+                  selected
+                    ? "border-[#0F9B8E] bg-[#E7F7F4]"
+                    : "border-[#F0DCC4] bg-white"
+                }`}
+              >
+                <span aria-hidden="true">{item.emoji}</span>
+                <span className="text-xs font-semibold text-[#1E2430]">{item.label}</span>
+              </button>
+            )
+          })}
         </div>
       </fieldset>
       <fieldset className="space-y-2">
@@ -78,21 +101,25 @@ export function ChildForm({
           ones use real facts.
         </p>
         <div className="flex flex-wrap gap-2">
-          {INTERESTS.map((interest) => (
-            <label key={interest.id} className="cursor-pointer">
-              <input
-                type="checkbox"
-                name="interests"
-                value={interest.id}
-                defaultChecked={child?.interests.includes(interest.id)}
-                className="peer sr-only"
-              />
-              <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#F0DCC4] bg-white px-3 text-sm font-semibold peer-checked:border-[#3A6FF0] peer-checked:bg-[#3A6FF0] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[#3A6FF0]">
+          {INTERESTS.map((interest) => {
+            const selected = interests.includes(interest.id)
+            return (
+              <button
+                key={interest.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => toggleInterest(interest.id)}
+                className={`inline-flex min-h-12 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${
+                  selected
+                    ? "border-[#3A6FF0] bg-[#3A6FF0] text-white"
+                    : "border-[#F0DCC4] bg-white text-[#1E2430]"
+                }`}
+              >
                 <span aria-hidden="true">{interest.emoji}</span>
                 {interest.label}
-              </span>
-            </label>
-          ))}
+              </button>
+            )
+          })}
         </div>
       </fieldset>
       <SubmitButton className="w-full" pendingLabel="Saving…">

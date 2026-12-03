@@ -10,7 +10,29 @@ type BeforeInstallPromptEvent = Event & {
 export function PwaRegister() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return
-    navigator.serviceWorker.register("/sw.js").catch(() => {})
+    let refreshing = false
+    const hadController = Boolean(navigator.serviceWorker.controller)
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || refreshing) return
+      refreshing = true
+      window.location.reload()
+    })
+    navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((registration) => {
+        registration.update().catch(() => {})
+        if (registration.waiting) registration.waiting.postMessage({ type: "skip-waiting" })
+        registration.addEventListener("updatefound", () => {
+          const worker = registration.installing
+          if (!worker) return
+          worker.addEventListener("statechange", () => {
+            if (worker.state === "installed" && navigator.serviceWorker.controller) {
+              worker.postMessage({ type: "skip-waiting" })
+            }
+          })
+        })
+      })
+      .catch(() => {})
   }, [])
   return null
 }

@@ -1,4 +1,4 @@
-const CACHE = "wonderquest-v2"
+const CACHE = "wonderquest-v3"
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -19,6 +19,9 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
   if (event.data?.type === "cache-pack-page" && typeof event.data.url === "string") {
     event.waitUntil(caches.open(CACHE).then((cache) => cache.add(event.data.url)))
+  }
+  if (event.data?.type === "skip-waiting") {
+    self.skipWaiting()
   }
 })
 
